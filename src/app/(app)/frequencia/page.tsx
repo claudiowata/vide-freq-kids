@@ -9,21 +9,11 @@ function todayInSaoPaulo(): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo" }).format(new Date())
 }
 
-async function FrequenciaScreen({
-  searchParams,
-}: {
-  searchParams: Promise<{ aviso?: string }>
-}) {
-  const aviso = (await searchParams).aviso
+async function FrequenciaScreen() {
   const data = await loadCadastro()
 
   return (
     <div className="grid gap-4">
-      {aviso === "salva" ? (
-        <p className="rounded-xl bg-[#F4ECFB] px-3 py-2 text-sm text-ink" role="status">
-          Chamada salva. O status deste mês não muda até o fechamento.
-        </p>
-      ) : null}
       <ModuleCard eyebrow="Reunião" title="Registrar frequência">
         <p>
           Quatro presenças seguidas na célula tornam a criança membro e oito faltas
@@ -47,14 +37,10 @@ async function FrequenciaScreen({
   )
 }
 
-export default function FrequenciaPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ aviso?: string }>
-}) {
+export default function FrequenciaPage() {
   return (
     <Suspense fallback={<p className="text-sm text-ink/70">Abrindo a chamada…</p>}>
-      <FrequenciaScreen searchParams={searchParams} />
+      <FrequenciaScreen />
     </Suspense>
   )
 }

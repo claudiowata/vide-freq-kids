@@ -1,5 +1,8 @@
+import { Suspense } from "react"
 import type { Metadata, Viewport } from "next"
 import { Fraunces, Source_Sans_3 } from "next/font/google"
+import { AppToaster } from "@/components/app-toaster"
+import { AvisoToast } from "@/components/aviso-toast"
 import { ServiceWorkerRegister } from "@/components/service-worker"
 import "./globals.css"
 
@@ -42,7 +45,7 @@ export const viewport: Viewport = {
   initialScale: 1,
 }
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html
       lang="pt-BR"
@@ -50,6 +53,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full">
         {children}
+        <AppToaster />
+        <Suspense fallback={null}>
+          <AvisoToast />
+        </Suspense>
         <ServiceWorkerRegister />
       </body>
     </html>

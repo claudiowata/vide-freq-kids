@@ -18,22 +18,12 @@ function previousMonth(today: Date): { year: number; month: number } {
   return { year, month: month - 1 }
 }
 
-async function FechamentoScreen({
-  searchParams,
-}: {
-  searchParams: Promise<{ aviso?: string }>
-}) {
-  const aviso = (await searchParams).aviso
+async function FechamentoScreen() {
   const profile = await getCurrentProfile()
   const { year, month } = previousMonth(new Date())
 
   return (
     <div className="grid gap-4">
-      {aviso === "fechado" ? (
-        <p className="rounded-xl bg-[#F4ECFB] px-3 py-2 text-sm text-ink" role="status">
-          Status do mês aplicado na sua árvore.
-        </p>
-      ) : null}
       <ModuleCard eyebrow="Mês" title="Fechamento mensal">
         <p>
           M, % e V continuam a média das semanas preenchidas. Semana só com o outro
@@ -52,14 +42,10 @@ async function FechamentoScreen({
   )
 }
 
-export default function FechamentoPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ aviso?: string }>
-}) {
+export default function FechamentoPage() {
   return (
     <Suspense fallback={<p className="text-sm text-ink/70">Abrindo o fechamento…</p>}>
-      <FechamentoScreen searchParams={searchParams} />
+      <FechamentoScreen />
     </Suspense>
   )
 }
