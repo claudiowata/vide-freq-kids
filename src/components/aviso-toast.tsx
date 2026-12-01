@@ -6,6 +6,7 @@ import { toast } from "sonner"
 
 const MESSAGES: Record<string, string> = {
   salva: "Chamada salva. O status deste mês não muda até o fechamento.",
+  visitante: "Visitante novo incluído na chamada. O status continua visitante.",
   fechado: "Status do mês aplicado na sua árvore.",
   "senha-alterada": "Sua senha foi alterada.",
 }
