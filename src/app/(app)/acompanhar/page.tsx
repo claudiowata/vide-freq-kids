@@ -1,4 +1,5 @@
 import { connection } from "next/server"
+import { CellColorLegend } from "@/components/cell-color-legend"
 import { KpiRow } from "@/components/kpi-row"
 import { ModuleCard } from "@/components/module-card"
 import {
@@ -9,7 +10,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
-import { cellColorFromIndicators } from "@/domain/cell-color"
+import { cellColorLabel } from "@/domain/cell-color"
 import { canManageNetwork } from "@/domain/cell-multiplication"
 import { panelTotals, rankCells } from "@/domain/panel"
 import { getCurrentProfile } from "@/lib/auth"
@@ -51,6 +52,7 @@ export default async function AcompanharPage() {
         title={canRank ? "Ranking do mês" : "Acompanhar"}
       >
         <p className="capitalize">{summary.monthLabel}</p>
+        <CellColorLegend />
         {!summary.error && summary.cells.length === 0 ? (
           <p className="rounded-2xl bg-[#FFF8EE] px-3 py-4 text-sm leading-6 text-ink/75">
             Nenhuma célula aparece para esta conta.
@@ -69,11 +71,7 @@ export default async function AcompanharPage() {
             </TableHeader>
             <TableBody>
               {(canRank ? ranking : summary.cells).map((cell, index) => {
-                const color = cellColorFromIndicators({
-                  attendancePercent: cell.indicators.attendancePercent,
-                  membersAverage: cell.indicators.membersAverage,
-                  visitorsAverage: cell.indicators.visitorsAverage,
-                })
+                const color = cellColorLabel(cell.color)
                 return (
                   <TableRow key={cell.cellId}>
                     <TableCell>{canRank ? index + 1 : "—"}</TableCell>
@@ -97,8 +95,7 @@ export default async function AcompanharPage() {
           <p>O ranking da subárvore aparece para a discipuladora e para quem está acima.</p>
         )}
         <p>
-          A cor da célula (verde, azul, vermelha ou bege) ainda não tem regra. O lugar do
-          cálculo existe e, por enquanto, não pinta ninguém.
+          A cor é a classificação gravada pela liderança neste mês. Ela não sai de M, % ou V.
         </p>
       </ModuleCard>
     </div>
