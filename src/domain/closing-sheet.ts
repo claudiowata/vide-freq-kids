@@ -14,6 +14,7 @@ export interface CellMonthSummary {
   cellType: string
   leaderName: string
   memberCount: number
+  visitorCount: number
   weeks: Array<WeekCounts | null>
   indicators: MonthlyIndicators
   mothers: number
@@ -86,6 +87,7 @@ export function summarizeCell(input: {
   }
   const weeks = byWeek.map((marks) => (marks.length === 0 ? null : weekCountsFromCall(marks)))
   const memberCount = input.children.filter((child) => child.status === "membro").length
+  const visitorCount = input.children.filter((child) => child.status === "visitante").length
   const closedByStatus =
     input.children.length > 0 &&
     input.children.every(
@@ -97,6 +99,7 @@ export function summarizeCell(input: {
     cellType: input.cellType,
     leaderName: input.leaderName,
     memberCount,
+    visitorCount,
     weeks,
     indicators: monthlyIndicators(
       weeks.filter((week): week is WeekCounts => week !== null),
