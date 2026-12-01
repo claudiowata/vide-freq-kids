@@ -85,7 +85,7 @@ end $$;
 
 reset role;
 
--- 7 faltas no mês fechado continuam membro; a 8ª devolve a visitante.
+-- 7 faltas deixam a Eva membro. A 8ª entra antes de fechar abril e a devolve a visitante.
 do $$
 declare
   i integer;
@@ -110,7 +110,9 @@ begin
     values (reuniao, 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb7', false, false);
   end loop;
 
-  perform internal.aplicar_status_ate('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb7', date '2027-04-30');
+  -- Março ainda está aberto: abril só entra depois da 8ª falta.
+  -- Fechar abril antes travaria o lançamento de 20/04.
+  perform internal.aplicar_status_ate('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb7', date '2027-03-31');
   perform internal.atualizar_sequencias('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb7');
   select * into ivo from public.children where id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb7';
   if ivo.status <> 'membro' or ivo.absence_streak <> 7 then
@@ -124,7 +126,7 @@ begin
   returning id into reuniao;
   insert into public.attendance (meeting_id, child_id, present)
   values (reuniao, 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb7', false);
-  perform internal.aplicar_status_ate('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb7', date '2027-05-31');
+  perform internal.aplicar_status_ate('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb7', date '2027-04-30');
   perform internal.atualizar_sequencias('bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb7');
   select * into ivo from public.children where id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb7';
   if ivo.status <> 'visitante' or ivo.absence_streak <> 8 then
