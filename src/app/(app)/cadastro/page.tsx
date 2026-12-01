@@ -2,6 +2,14 @@ import Link from "next/link"
 import { Suspense } from "react"
 import { ModuleCard } from "@/components/module-card"
 import { Button } from "@/components/ui/button"
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table"
 import { CELL_TYPE_LABELS } from "@/domain/cell-type"
 import { WEEKDAYS, canManageNetwork } from "@/domain/cell-multiplication"
 import { getCurrentProfile } from "@/lib/auth"
@@ -106,15 +114,28 @@ async function CadastroScreen({
 
       {data.transfers.length > 0 ? (
         <ModuleCard eyebrow="Histórico" title="Movimentações">
-          <ul className="space-y-2">
-            {data.transfers.map((transfer) => (
-              <li key={transfer.id} className="text-sm text-ink">
-                <span className="font-semibold">{transfer.childName}</span> saiu de{" "}
-                {transfer.fromName} e foi para {transfer.toName} em{" "}
-                {new Date(`${transfer.transferredOn}T12:00:00`).toLocaleDateString("pt-BR")}.
-              </li>
-            ))}
-          </ul>
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>Criança</TableHead>
+                <TableHead>De</TableHead>
+                <TableHead>Para</TableHead>
+                <TableHead>Data</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {data.transfers.map((transfer) => (
+                <TableRow key={transfer.id}>
+                  <TableCell className="font-semibold text-ink">{transfer.childName}</TableCell>
+                  <TableCell>{transfer.fromName}</TableCell>
+                  <TableCell>{transfer.toName}</TableCell>
+                  <TableCell>
+                    {new Date(`${transfer.transferredOn}T12:00:00`).toLocaleDateString("pt-BR")}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
         </ModuleCard>
       ) : null}
       {data.migrationPending ? (

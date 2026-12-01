@@ -227,6 +227,8 @@ Paleta amostrada do arquivo, com contraste AA no texto e nos botões:
 
 O amarelo e o teal claro ficam em destaque e no logo. Texto pequeno usa o roxo, que passa de 8:1 sobre o branco.
 
+A marca para os agentes está em `PRODUCT.md` e `DESIGN.md`. A skill Impeccable fica em `.cursor/skills/impeccable`, sem hook automático. O painel mostra a presença do mês com os dados que o RLS já libera. `npm run test:e2e` abre login, setup e nova senha num viewport de celular, sem conta e sem segredo.
+
 ## Decisões em aberto
 
 - A cor da célula (verde, azul, vermelha, bege) continua só um campo gravado. Ainda não há faixas nem regra.
