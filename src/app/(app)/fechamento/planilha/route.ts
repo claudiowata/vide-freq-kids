@@ -18,7 +18,13 @@ export async function GET(request: Request) {
 
   const summary = await loadMonthSummary(year, month)
   if (summary.error) return new Response(summary.error, { status: 500 })
-  const body = await workbookBuffer(summary.monthLabel, summary.cells, summary.extras)
+  const body = await workbookBuffer({
+    year,
+    month,
+    network: summary.network,
+    cells: summary.cells,
+    extras: summary.extras,
+  })
   const file = `fechamento-${year}-${String(month).padStart(2, "0")}.xlsx`
   return new Response(Buffer.from(body), {
     headers: {

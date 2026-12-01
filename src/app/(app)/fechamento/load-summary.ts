@@ -4,13 +4,15 @@ import {
   summarizeCell,
   type CellMonthSummary,
 } from "@/domain/closing-sheet"
-import { CELL_TYPE_LABELS, isCellType } from "@/domain/cell-type"
+import { isCellType } from "@/domain/cell-type"
+import { scheduleLabel } from "@/domain/closing-sheet"
 import { createClient } from "@/lib/supabase/server"
 
 export interface MonthSummary {
   year: number
   month: number
   monthLabel: string
+  network: string
   cells: CellMonthSummary[]
   extras: Map<
     string,
@@ -40,6 +42,7 @@ export async function loadMonthSummary(year: number, month: number): Promise<Mon
     year,
     month,
     monthLabel: label,
+    network: "Radicais Kids",
     cells: [],
     extras: new Map(),
     error: null,
@@ -47,15 +50,20 @@ export async function loadMonthSummary(year: number, month: number): Promise<Mon
   const { start, end } = monthBounds(year, month)
   const supabase = await createClient()
   const [cellsResult, childrenResult, leadersResult, reportsResult, meetingsResult] = await Promise.all([
-    supabase.from("cells").select("id, name, cell_type, leader_id, is_parallel, color_classification").order("name"),
+    supabase
+      .from("cells")
+      .select(
+        "id, name, network, cell_type, leader_id, discipulador_id, pastor_id, host_name, trainee_name, weekday, meeting_time, started_on, multiplied_on, is_parallel, color_classification",
+      )
+      .order("name"),
     supabase
       .from("children")
       .select("id, cell_id, status, mae_convertida, pai_convertido, status_avaliado_ate"),
-    supabase.from("profiles").select("id, full_name").eq("role", "lider"),
+    supabase.from("profiles").select("id, full_name"),
     supabase
       .from("monthly_reports")
       .select(
-        "cell_id, fechado_em, sent_to_encontro, youth_baptized, is_project_cell, bridge_event_visitors, notes",
+        "cell_id, fechado_em, sent_to_encontro, youth_baptized, is_project_cell, bridge_event_visitors, notes, color_classification",
       )
       .eq("year", year)
       .eq("month", month),
@@ -65,7 +73,7 @@ export async function loadMonthSummary(year: number, month: number): Promise<Mon
     return { ...empty, error: "Não foi possível montar o fechamento." }
   }
 
-  const leaders = new Map((leadersResult.data ?? []).map((leader) => [leader.id, leader.full_name as string]))
+  const people = new Map((leadersResult.data ?? []).map((person) => [person.id, person.full_name as string]))
   const meetingCell = new Map((meetingsResult.data ?? []).map((meeting) => [meeting.id as string, {
     cellId: meeting.cell_id as string,
     heldOn: meeting.held_on as string,
@@ -135,10 +143,19 @@ export async function loadMonthSummary(year: number, month: number): Promise<Mon
       summarizeCell({
         cellId: cell.id,
         name: cell.name?.trim() || "Célula sem nome",
-        cellType: CELL_TYPE_LABELS[cell.cell_type],
-        leaderName: leaders.get(cell.leader_id) ?? "Sem líder",
+        cellType: cell.cell_type,
+        cellTypeSlug: cell.cell_type,
+        leaderName: people.get(cell.leader_id) ?? "Sem líder",
+        pastorName: cell.pastor_id ? (people.get(cell.pastor_id) ?? "Sem pastora") : "Sem pastora",
+        discipuladoraName: people.get(cell.discipulador_id) ?? "Sem discipuladora",
+        network: cell.network || "Radicais Kids",
+        hostName: cell.host_name,
+        traineeName: cell.trainee_name,
+        schedule: scheduleLabel(cell.weekday, cell.meeting_time),
+        startedOn: cell.started_on,
+        multipliedOn: cell.multiplied_on,
         parallel: cell.is_parallel,
-        color: cell.color_classification,
+        color: report?.color_classification ?? cell.color_classification,
         monthEnd: end,
         children: childrenByCell.get(cell.id) ?? [],
         marks: marksByCell.get(cell.id) ?? [],
@@ -147,5 +164,6 @@ export async function loadMonthSummary(year: number, month: number): Promise<Mon
     ]
   })
 
-  return { ...empty, cells, extras }
+  const networks = [...new Set(cells.map((cell) => cell.network).filter(Boolean))]
+  return { ...empty, network: networks[0] ?? "Radicais Kids", cells, extras }
 }
