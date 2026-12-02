@@ -1,0 +1,5 @@
+# Os valores abaixo são os que o Netlify já detecta para Next.js.
+# O adaptador OpenNext entra sozinho a cada build. Não fixe @netlify/plugin-nextjs.
+[build]
+  command = "npm run build"
+  publish = ".next"
