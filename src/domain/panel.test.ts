@@ -27,6 +27,8 @@ function cell(name: string, percent: number | null): CellMonthSummary {
     closed: false,
     parallel: null,
     color: null,
+    obreiraName: null,
+    lost: null,
   }
 }
 

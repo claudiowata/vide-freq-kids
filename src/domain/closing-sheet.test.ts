@@ -2,8 +2,10 @@ import ExcelJS from "exceljs"
 import { describe, expect, it } from "vitest"
 import { workbookBuffer } from "@/app/(app)/fechamento/workbook"
 import {
+  faixaIsConsistent,
   memberSplit,
   monthEndIso,
+  perdidosIsValid,
   scheduleLabel,
   sheetTabName,
   sheetTitle,
@@ -55,6 +57,81 @@ describe("planilha de fechamento", () => {
     expect(summary.weeks[1]).toBeNull()
     expect(summary.childrenMembers).toBeNull()
     expect(summary.youthMembers).toBeNull()
+  })
+
+  it("aceita a faixa da mista só quando a soma é Qtd.Mem", async () => {
+    expect(faixaIsConsistent(null, null, 4)).toBe(true)
+    expect(faixaIsConsistent(1, 3, 4)).toBe(true)
+    expect(faixaIsConsistent(1, 3, 5)).toBe(false)
+    expect(perdidosIsValid(null)).toBe(true)
+    expect(perdidosIsValid(0)).toBe(true)
+    expect(perdidosIsValid(-1)).toBe(false)
+    const mixed = summarizeCell({
+      cellId: "mista",
+      name: "Célula Mista Exemplo",
+      cellType: "C Mista J",
+      cellTypeSlug: "mista_juvenis",
+      leaderName: "Clara Lima",
+      obreiraName: "Helena Obreira",
+      lost: 2,
+      reportedChildren: 1,
+      reportedYouth: 3,
+      parallel: false,
+      color: "verde",
+      monthEnd: "2026-06-30",
+      children: [
+        {
+          id: "lia",
+          status: "membro",
+          motherConverted: false,
+          fatherConverted: false,
+          evaluatedThrough: null,
+        },
+        {
+          id: "caio",
+          status: "membro",
+          motherConverted: false,
+          fatherConverted: false,
+          evaluatedThrough: null,
+        },
+        {
+          id: "duda",
+          status: "membro",
+          motherConverted: false,
+          fatherConverted: false,
+          evaluatedThrough: null,
+        },
+        {
+          id: "ivo",
+          status: "membro",
+          motherConverted: false,
+          fatherConverted: false,
+          evaluatedThrough: null,
+        },
+      ],
+      marks: [],
+      closedOn: null,
+    })
+    expect(mixed.childrenMembers).toBe(1)
+    expect(mixed.youthMembers).toBe(3)
+    expect(mixed.lost).toBe(2)
+    expect(mixed.obreiraName).toBe("Helena Obreira")
+    const bytes = await workbookBuffer({
+      year: 2026,
+      month: 6,
+      network: "Radicais Kids",
+      cells: [mixed],
+      extras: new Map(),
+    })
+    const book = new ExcelJS.Workbook()
+    await book.xlsx.load(bytes as unknown as Parameters<ExcelJS.Xlsx["load"]>[0])
+    const sheet = book.getWorksheet("JUN2026")
+    expect(sheet?.getCell("B5").value).toBe("Ob.")
+    expect(sheet?.getCell("B6").value).toBe("Helena Obreira")
+    expect(sheet?.getCell("H7").value).toBe(1)
+    expect(sheet?.getCell("I7").value).toBe(3)
+    expect(sheet?.getCell("R6").value).toBe(2)
+    expect(sheet?.views[0]).toMatchObject({ xSplit: 4, ySplit: 5 })
   })
 
   it("usa o rótulo da planilha e só desdobra Qtd.Mem quando o tipo é único", () => {
@@ -115,6 +192,8 @@ describe("planilha de fechamento", () => {
     expect(sheet?.name).toBe("JUN2026")
     expect(String(sheet?.getCell("A1").value)).toContain("ACOMPANHAMENTO DE CÉLULAS JUNHO 2026")
     expect(String(sheet?.getCell("P1").value)).toBe("REDE: Radicais Kids")
+    expect(sheet?.getCell("B5").value).toBe("Discipuladora")
+    expect(sheet?.getCell("Q6").value).toBeNull()
     expect(String(sheet?.getCell("A2").value)).toContain("FAVOR NUNCA PREENCHER")
     expect(sheet?.views[0]).toMatchObject({ state: "frozen", xSplit: 3, ySplit: 5 })
     expect(sheet?.pageSetup.orientation).toBe("landscape")

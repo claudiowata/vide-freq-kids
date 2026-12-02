@@ -33,6 +33,8 @@ export interface CellMonthSummary {
   closed: boolean
   parallel: boolean | null
   color: string | null
+  obreiraName: string | null
+  lost: number | null
 }
 
 const WEEKDAY = ["Domingo", "Segunda", "Terça", "Quarta", "Quinta", "Sexta", "Sábado"]
@@ -194,6 +196,10 @@ export function summarizeCell(input: {
   parallel: boolean | null
   color: string | null
   monthEnd: string
+  obreiraName?: string | null
+  lost?: number | null
+  reportedChildren?: number | null
+  reportedYouth?: number | null
   children: Array<{
     id: string
     status: ChildStatus
@@ -216,6 +222,8 @@ export function summarizeCell(input: {
   const memberCount = input.children.filter((child) => child.status === "membro").length
   const visitorCount = input.children.filter((child) => child.status === "visitante").length
   const split = memberSplit(input.cellTypeSlug ?? input.cellType, memberCount)
+  const childrenMembers = split.children ?? input.reportedChildren ?? null
+  const youthMembers = split.youth ?? input.reportedYouth ?? null
   const closedByStatus =
     input.children.length > 0 &&
     input.children.every(
@@ -236,8 +244,10 @@ export function summarizeCell(input: {
     multipliedOn: input.multipliedOn ?? null,
     memberCount,
     visitorCount,
-    childrenMembers: split.children,
-    youthMembers: split.youth,
+    childrenMembers,
+    youthMembers,
+    obreiraName: input.obreiraName ?? null,
+    lost: input.lost ?? null,
     weeks,
     indicators: monthlyIndicators(
       weeks.filter((week): week is WeekCounts => week !== null),
@@ -249,6 +259,23 @@ export function summarizeCell(input: {
     parallel: input.parallel,
     color: input.color,
   }
+}
+
+export function faixaIsConsistent(
+  children: number | null,
+  youth: number | null,
+  members: number,
+): boolean {
+  if (children === null || youth === null) return true
+  return children >= 0 && youth >= 0 && children + youth === members
+}
+
+export function perdidosIsValid(value: number | null): boolean {
+  return value === null || (Number.isInteger(value) && value >= 0)
+}
+
+export function sheetShowsObreira(cells: Array<{ obreiraName: string | null }>): boolean {
+  return cells.some((cell) => Boolean(cell.obreiraName))
 }
 
 export function yesNo(value: boolean | null): string | null {

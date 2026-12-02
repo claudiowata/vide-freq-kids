@@ -13,6 +13,20 @@ function readable(message: string): string {
   return text || "Não foi possível concluir. Tente de novo."
 }
 
+export async function setObreira(_state: FormState, formData: FormData): Promise<FormState> {
+  const discipuladoraId = String(formData.get("discipuladora") ?? "")
+  const obreiraId = String(formData.get("obreira") ?? "")
+  if (!discipuladoraId) return { error: "Escolha a discipuladora." }
+  const supabase = await createClient()
+  const { error } = await supabase
+    .from("profiles")
+    .update({ obreira_id: obreiraId || null })
+    .eq("id", discipuladoraId)
+    .eq("role", "discipulador")
+  if (error) return { error: readable(error.message) }
+  redirect("/cadastro?aviso=obreira")
+}
+
 export async function multiplyCell(_state: FormState, formData: FormData): Promise<FormState> {
   const childIds = formData.getAll("crianca").map((value) => String(value))
   const draft = {

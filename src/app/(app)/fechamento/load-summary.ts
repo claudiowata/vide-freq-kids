@@ -59,11 +59,11 @@ export async function loadMonthSummary(year: number, month: number): Promise<Mon
     supabase
       .from("children")
       .select("id, cell_id, status, mae_convertida, pai_convertido, status_avaliado_ate"),
-    supabase.from("profiles").select("id, full_name"),
+    supabase.from("profiles").select("id, full_name, obreira_id"),
     supabase
       .from("monthly_reports")
       .select(
-        "cell_id, fechado_em, sent_to_encontro, youth_baptized, is_project_cell, bridge_event_visitors, notes, color_classification",
+        "cell_id, fechado_em, sent_to_encontro, youth_baptized, is_project_cell, bridge_event_visitors, notes, color_classification, perdidos, children_members, youth_members",
       )
       .eq("year", year)
       .eq("month", month),
@@ -156,6 +156,12 @@ export async function loadMonthSummary(year: number, month: number): Promise<Mon
         multipliedOn: cell.multiplied_on,
         parallel: cell.is_parallel,
         color: report?.color_classification ?? cell.color_classification,
+        obreiraName: people.get(
+          (leadersResult.data ?? []).find((person) => person.id === cell.discipulador_id)?.obreira_id ?? "",
+        ) ?? null,
+        lost: report?.perdidos ?? null,
+        reportedChildren: report?.children_members ?? null,
+        reportedYouth: report?.youth_members ?? null,
         monthEnd: end,
         children: childrenByCell.get(cell.id) ?? [],
         marks: marksByCell.get(cell.id) ?? [],

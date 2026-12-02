@@ -51,7 +51,7 @@ export async function loadCadastro() {
       .from("cells")
       .select("id, name, cell_type, weekday, meeting_time, address, leader_id, discipulador_id")
       .order("name"),
-    supabase.from("profiles").select("id, full_name, supervisor_id").eq("role", "lider").order("full_name"),
+    supabase.from("profiles").select("id, full_name, role, supervisor_id, obreira_id").order("full_name"),
     supabase
       .from("children")
       .select(
@@ -81,10 +81,17 @@ export async function loadCadastro() {
     ]
   })
 
-  const leaders: LeaderOption[] = (leadersResult.data ?? []).map((row) => ({
+  const leaders: LeaderOption[] = (leadersResult.data ?? [])
+    .filter((row) => row.role === "lider")
+    .map((row) => ({
+      id: row.id,
+      fullName: row.full_name,
+      supervisorId: row.supervisor_id,
+    }))
+  const people = (leadersResult.data ?? []).map((row) => ({
     id: row.id,
-    fullName: row.full_name,
-    supervisorId: row.supervisor_id,
+    fullName: row.full_name as string,
+    obreiraId: (row.obreira_id as string | null) ?? null,
   }))
 
   const children: ChildOption[] = (childrenResult.data ?? []).flatMap((row) => {
@@ -120,6 +127,7 @@ export async function loadCadastro() {
   return {
     cells,
     leaders,
+    people,
     children,
     transfers,
     cellsError: cellsResult.error?.message ?? null,
