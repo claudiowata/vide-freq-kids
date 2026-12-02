@@ -1,10 +1,21 @@
 "use server"
 
 import { redirect } from "next/navigation"
+import type { CellMonthSummary } from "@/domain/closing-sheet"
 import { createClient } from "@/lib/supabase/server"
+import { loadMonthSummary } from "./load-summary"
 
 export interface FormState {
   error: string | null
+}
+
+function readable(message: string): string {
+  const text = message.replace(/^.*ERROR:\s*/i, "").trim()
+  return text || "Não foi possível fechar o mês."
+}
+
+function weekValue(week: CellMonthSummary["weeks"][number], side: "members" | "visitors"): number | null {
+  return week ? week[side] : null
 }
 
 export async function closeMonth(_state: FormState, formData: FormData): Promise<FormState> {
@@ -13,11 +24,46 @@ export async function closeMonth(_state: FormState, formData: FormData): Promise
   if (!Number.isInteger(year) || !Number.isInteger(month) || month < 1 || month > 12) {
     return { error: "Informe um mês válido." }
   }
-  const supabase = await createClient()
-  const { error } = await supabase.rpc("fechar_status_do_mes", { p_ano: year, p_mes: month })
-  if (error) {
-    const text = error.message.replace(/^.*ERROR:\s*/i, "").trim()
-    return { error: text || "Não foi possível fechar o mês." }
+  const summary = await loadMonthSummary(year, month)
+  if (summary.error) return { error: summary.error }
+  const open = summary.cells.filter((cell) => !cell.closed)
+  if (summary.cells.length > 0 && open.length === 0) {
+    return { error: "Este mês já foi fechado." }
   }
-  redirect("/fechamento?aviso=fechado")
+
+  const supabase = await createClient()
+  if (open.length > 0) {
+    const saved = await supabase.from("monthly_reports").upsert(
+      open.map((cell) => ({
+        cell_id: cell.cellId,
+        year,
+        month,
+        members_count: cell.memberCount,
+        w1_members: weekValue(cell.weeks[0], "members"),
+        w1_visitors: weekValue(cell.weeks[0], "visitors"),
+        w2_members: weekValue(cell.weeks[1], "members"),
+        w2_visitors: weekValue(cell.weeks[1], "visitors"),
+        w3_members: weekValue(cell.weeks[2], "members"),
+        w3_visitors: weekValue(cell.weeks[2], "visitors"),
+        w4_members: weekValue(cell.weeks[3], "members"),
+        w4_visitors: weekValue(cell.weeks[3], "visitors"),
+        w5_members: weekValue(cell.weeks[4], "members"),
+        w5_visitors: weekValue(cell.weeks[4], "visitors"),
+        mothers_converted: cell.mothers,
+        fathers_converted: cell.fathers,
+        fechado_em: new Date().toISOString(),
+      })),
+      { onConflict: "cell_id,year,month" },
+    )
+    if (saved.error) return { error: readable(saved.error.message) }
+  }
+
+  const { error } = await supabase.rpc("fechar_status_do_mes", { p_ano: year, p_mes: month })
+  if (error) return { error: readable(error.message) }
+  const params = new URLSearchParams({
+    ano: String(year),
+    mes: String(month),
+    aviso: "fechado",
+  })
+  redirect(`/fechamento?${params.toString()}`)
 }

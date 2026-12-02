@@ -13,6 +13,12 @@ test("setup renderiza sem backend", async ({ page }) => {
   ).toBeVisible()
 })
 
+test("fechamento sem sessão volta ao login", async ({ page }) => {
+  await page.goto("/fechamento")
+  await expect(page).toHaveURL(/\/login/)
+  await expect(page.getByRole("heading", { name: "Entrar" })).toBeVisible()
+})
+
 test("frequência sem sessão volta ao login", async ({ page }) => {
   await page.goto("/frequencia")
   await expect(page).toHaveURL(/\/login/)
