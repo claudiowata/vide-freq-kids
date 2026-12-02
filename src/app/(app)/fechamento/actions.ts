@@ -1,7 +1,7 @@
 "use server"
 
 import { redirect } from "next/navigation"
-import type { CellMonthSummary } from "@/domain/closing-sheet"
+import { faixaIsConsistent, perdidosIsValid, type CellMonthSummary } from "@/domain/closing-sheet"
 import { createClient } from "@/lib/supabase/server"
 import { loadMonthSummary } from "./load-summary"
 
@@ -51,6 +51,12 @@ export async function closeMonth(_state: FormState, formData: FormData): Promise
         w5_visitors: weekValue(cell.weeks[4], "visitors"),
         mothers_converted: cell.mothers,
         fathers_converted: cell.fathers,
+        ...(cell.cellType === "C Mista J" &&
+        cell.childrenMembers !== null &&
+        cell.youthMembers !== null &&
+        !faixaIsConsistent(cell.childrenMembers, cell.youthMembers, cell.memberCount)
+          ? { children_members: null, youth_members: null }
+          : {}),
         fechado_em: new Date().toISOString(),
       })),
       { onConflict: "cell_id,year,month" },
@@ -64,6 +70,58 @@ export async function closeMonth(_state: FormState, formData: FormData): Promise
     ano: String(year),
     mes: String(month),
     aviso: "fechado",
+  })
+  redirect(`/fechamento?${params.toString()}`)
+}
+
+export async function savePlanilhaFields(_state: FormState, formData: FormData): Promise<FormState> {
+  const year = Number(formData.get("ano"))
+  const month = Number(formData.get("mes"))
+  const cellId = String(formData.get("cellId") ?? "")
+  const mixed = formData.get("mista") === "sim"
+  const perdidosRaw = String(formData.get("perdidos") ?? "").trim()
+  const perdidos = perdidosRaw === "" ? null : Number(perdidosRaw)
+  const childrenRaw = String(formData.get("criancas") ?? "").trim()
+  const youthRaw = String(formData.get("juvenis") ?? "").trim()
+  const children = childrenRaw === "" ? null : Number(childrenRaw)
+  const youth = youthRaw === "" ? null : Number(youthRaw)
+  if (!cellId) return { error: "Escolha a célula." }
+  if (!Number.isInteger(year) || !Number.isInteger(month) || month < 1 || month > 12) {
+    return { error: "Informe um mês válido." }
+  }
+  if (!perdidosIsValid(perdidos)) return { error: "Perdidos é um número inteiro a partir de zero." }
+
+  const summary = await loadMonthSummary(year, month)
+  if (summary.error) return { error: summary.error }
+  const cell = summary.cells.find((item) => item.cellId === cellId)
+  if (!cell) return { error: "Essa célula não está na sua árvore." }
+  if (cell.closed) return { error: "Este mês já foi fechado." }
+  if (mixed && !faixaIsConsistent(children, youth, cell.memberCount)) {
+    return { error: `Crianças e juvenis precisam somar Qtd.Mem (${cell.memberCount}).` }
+  }
+
+  const supabase = await createClient()
+  const saved = await supabase.from("monthly_reports").upsert(
+    {
+      cell_id: cellId,
+      year,
+      month,
+      perdidos,
+      ...(mixed
+        ? {
+            children_members: children,
+            youth_members: youth,
+            members_count: cell.memberCount,
+          }
+        : {}),
+    },
+    { onConflict: "cell_id,year,month" },
+  )
+  if (saved.error) return { error: readable(saved.error.message) }
+  const params = new URLSearchParams({
+    ano: String(year),
+    mes: String(month),
+    aviso: "planilha",
   })
   redirect(`/fechamento?${params.toString()}`)
 }

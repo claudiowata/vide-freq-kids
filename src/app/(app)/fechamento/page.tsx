@@ -16,6 +16,7 @@ import {
 import { canManageNetwork } from "@/domain/cell-multiplication"
 import { getCurrentProfile } from "@/lib/auth"
 import { CloseMonthForm } from "./close-form"
+import { PlanilhaFieldsForm } from "./planilha-fields"
 import { loadMonthSummary } from "./load-summary"
 
 export const metadata = { title: "Fechamento" }
@@ -110,6 +111,26 @@ async function FechamentoScreen({
               ))}
             </TableBody>
           </Table>
+        ) : null}
+        {summary.cells.length > 0 ? (
+          <div className="grid gap-3">
+            {summary.cells.map((cell) => (
+              <div key={`${cell.cellId}-campos`} className="rounded-2xl bg-[#FFF8EE] px-3 py-3 ring-1 ring-primary/10">
+                <p className="text-sm font-semibold text-ink">{cell.name}</p>
+                <PlanilhaFieldsForm
+                  cellId={cell.cellId}
+                  year={year}
+                  month={month}
+                  mixed={cell.cellType === "C Mista J"}
+                  memberCount={cell.memberCount}
+                  lost={cell.lost}
+                  childrenMembers={cell.childrenMembers}
+                  youthMembers={cell.youthMembers}
+                  locked={cell.closed}
+                />
+              </div>
+            ))}
+          </div>
         ) : null}
         <Link
           href={`/fechamento/planilha?ano=${year}&mes=${month}`}

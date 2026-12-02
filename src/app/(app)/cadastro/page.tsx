@@ -14,6 +14,7 @@ import { CELL_TYPE_LABELS } from "@/domain/cell-type"
 import { WEEKDAYS, canManageNetwork } from "@/domain/cell-multiplication"
 import { getCurrentProfile } from "@/lib/auth"
 import { CustodyForm } from "./custody-form"
+import { ObreiraForm } from "./obreira-form"
 import { loadCadastro } from "./load"
 
 export const metadata = { title: "Cadastro" }
@@ -50,6 +51,11 @@ async function CadastroScreen({
           Guarda compartilhada atualizada.
         </p>
       ) : null}
+      {aviso === "obreira" ? (
+        <p className="rounded-xl bg-[#F4ECFB] px-3 py-2 text-sm text-ink" role="status">
+          Obreira da faixa atualizada.
+        </p>
+      ) : null}
       {data.cellsError ? (
         <p className="rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-800" role="alert">
           Não foi possível carregar as células.
@@ -73,6 +79,20 @@ async function CadastroScreen({
         ) : (
           <p>A multiplicação e o remanejamento ficam com a discipuladora.</p>
         )}
+        {canManage
+          ? [...new Map(data.cells.map((cell) => [cell.discipuladorId, cell])).values()].map((cell) => {
+              const discipuladora = data.people.find((person) => person.id === cell.discipuladorId)
+              return (
+                <ObreiraForm
+                  key={cell.discipuladorId}
+                  discipuladoraId={cell.discipuladorId}
+                  discipuladoraName={discipuladora?.fullName ?? "Discipuladora"}
+                  obreiraId={discipuladora?.obreiraId ?? null}
+                  people={data.people}
+                />
+              )
+            })
+          : null}
         {data.cells.length === 0 ? (
           <p>Nenhuma célula aparece para esta conta.</p>
         ) : (
