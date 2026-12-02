@@ -10,6 +10,7 @@ const MESSAGES: Record<string, string> = {
   fechado: "Status do mês aplicado na sua árvore.",
   planilha: "Perdidos e faixa do mês salvos.",
   obreira: "Obreira da faixa atualizada.",
+  cor: "Classificação do mês salva.",
   "senha-alterada": "Sua senha foi alterada.",
 }
 

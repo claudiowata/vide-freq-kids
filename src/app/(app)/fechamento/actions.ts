@@ -1,6 +1,7 @@
 "use server"
 
 import { redirect } from "next/navigation"
+import { isCellColor } from "@/domain/cell-color"
 import { faixaIsConsistent, perdidosIsValid, type CellMonthSummary } from "@/domain/closing-sheet"
 import { createClient } from "@/lib/supabase/server"
 import { loadMonthSummary } from "./load-summary"
@@ -70,6 +71,42 @@ export async function closeMonth(_state: FormState, formData: FormData): Promise
     ano: String(year),
     mes: String(month),
     aviso: "fechado",
+  })
+  redirect(`/fechamento?${params.toString()}`)
+}
+
+export async function setMonthColor(_state: FormState, formData: FormData): Promise<FormState> {
+  const year = Number(formData.get("ano"))
+  const month = Number(formData.get("mes"))
+  const cellId = String(formData.get("cellId") ?? "")
+  const color = String(formData.get("cor") ?? "")
+  if (!cellId) return { error: "Escolha a célula." }
+  if (!Number.isInteger(year) || !Number.isInteger(month) || month < 1 || month > 12) {
+    return { error: "Informe um mês válido." }
+  }
+  if (color && !isCellColor(color)) return { error: "Escolha bege, azul, vermelha ou verde." }
+
+  const summary = await loadMonthSummary(year, month)
+  if (summary.error) return { error: summary.error }
+  const cell = summary.cells.find((item) => item.cellId === cellId)
+  if (!cell) return { error: "Essa célula não está na sua árvore." }
+  if (cell.closed) return { error: "Este mês já foi fechado." }
+
+  const supabase = await createClient()
+  const saved = await supabase.from("monthly_reports").upsert(
+    {
+      cell_id: cellId,
+      year,
+      month,
+      color_classification: color || null,
+    },
+    { onConflict: "cell_id,year,month" },
+  )
+  if (saved.error) return { error: readable(saved.error.message) }
+  const params = new URLSearchParams({
+    ano: String(year),
+    mes: String(month),
+    aviso: "cor",
   })
   redirect(`/fechamento?${params.toString()}`)
 }

@@ -23,6 +23,7 @@ export interface CellMonthSummary {
   startedOn: string | null
   multipliedOn: string | null
   memberCount: number
+  visitorCount: number
   childrenMembers: number | null
   youthMembers: number | null
   weeks: Array<WeekCounts | null>
@@ -219,6 +220,7 @@ export function summarizeCell(input: {
   }
   const weeks = byWeek.map((marks) => (marks.length === 0 ? null : weekCountsFromCall(marks)))
   const memberCount = input.children.filter((child) => child.status === "membro").length
+  const visitorCount = input.children.filter((child) => child.status === "visitante").length
   const split = memberSplit(input.cellTypeSlug ?? input.cellType, memberCount)
   const childrenMembers = split.children ?? input.reportedChildren ?? null
   const youthMembers = split.youth ?? input.reportedYouth ?? null
@@ -241,6 +243,7 @@ export function summarizeCell(input: {
     startedOn: input.startedOn ?? null,
     multipliedOn: input.multipliedOn ?? null,
     memberCount,
+    visitorCount,
     childrenMembers,
     youthMembers,
     obreiraName: input.obreiraName ?? null,
