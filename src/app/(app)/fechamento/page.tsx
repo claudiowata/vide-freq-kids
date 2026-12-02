@@ -1,6 +1,7 @@
 import Link from "next/link"
 import { connection } from "next/server"
 import { Suspense } from "react"
+import { CellColorLegend } from "@/components/cell-color-legend"
 import { ModuleCard } from "@/components/module-card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
@@ -16,6 +17,7 @@ import {
 import { canManageNetwork } from "@/domain/cell-multiplication"
 import { getCurrentProfile } from "@/lib/auth"
 import { CloseMonthForm } from "./close-form"
+import { MonthColorForm } from "./color-form"
 import { loadMonthSummary } from "./load-summary"
 
 export const metadata = { title: "Fechamento" }
@@ -82,6 +84,7 @@ async function FechamentoScreen({
             Nenhuma célula aparece para esta conta neste fechamento.
           </p>
         ) : null}
+        <CellColorLegend />
         {summary.cells.length > 0 ? (
           <Table>
             <TableHeader>
@@ -101,6 +104,13 @@ async function FechamentoScreen({
                     <span className="mt-1 block text-xs font-normal text-ink/60">
                       {cell.closed ? "Fechado" : "Aberto"} · {cell.leaderName}
                     </span>
+                    <MonthColorForm
+                      cellId={cell.cellId}
+                      year={year}
+                      month={month}
+                      color={cell.color}
+                      locked={cell.closed}
+                    />
                   </TableCell>
                   <TableCell>{cell.memberCount}</TableCell>
                   <TableCell>{cell.indicators.membersAverage ?? "—"}</TableCell>
