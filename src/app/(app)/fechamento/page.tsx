@@ -105,15 +105,13 @@ async function FechamentoScreen({
                     <span className="mt-1 block text-xs font-normal text-ink/60">
                       {cell.closed ? "Fechado" : "Aberto"} · {cell.leaderName}
                     </span>
-                    {profile.role === "admin" ? null : (
-                      <MonthColorForm
-                        cellId={cell.cellId}
-                        year={year}
-                        month={month}
-                        color={cell.color}
-                        locked={cell.closed}
-                      />
-                    )}
+                    <MonthColorForm
+                      cellId={cell.cellId}
+                      year={year}
+                      month={month}
+                      color={cell.color}
+                      locked={cell.closed}
+                    />
                   </TableCell>
                   <TableCell>{cell.memberCount}</TableCell>
                   <TableCell>{cell.indicators.membersAverage ?? "—"}</TableCell>
@@ -124,7 +122,7 @@ async function FechamentoScreen({
             </TableBody>
           </Table>
         ) : null}
-        {profile.role !== "admin" && summary.cells.length > 0 ? (
+        {summary.cells.length > 0 ? (
           <div className="grid gap-3">
             {summary.cells.map((cell) => (
               <div key={`${cell.cellId}-campos`} className="rounded-2xl bg-[#FFF8EE] px-3 py-3 ring-1 ring-primary/10">
@@ -150,9 +148,7 @@ async function FechamentoScreen({
         >
           Baixar planilha
         </Link>
-        {profile.role === "admin" ? (
-          <p>Consulta da rede inteira. O fechamento do mês fica com a discipuladora.</p>
-        ) : canManageNetwork(profile.role) ? (
+        {canManageNetwork(profile.role) ? (
           closed ? (
             <p className="rounded-xl bg-[#F6EFE4] px-3 py-2 text-sm text-ink" role="status">
               Este mês já foi fechado. Os números da subárvore ficam como estão.

@@ -59,6 +59,7 @@ const draft = (patch: Partial<MultiplicationDraft> = {}): MultiplicationDraft =>
 
 describe("quem pode multiplicar e remanejar", () => {
   it("só discipuladora e quem está acima, e só na própria subárvore", () => {
+    expect(canManageNetwork("admin")).toBe(true)
     expect(canManageNetwork("discipulador")).toBe(true)
     expect(canManageNetwork("pastor")).toBe(true)
     expect(canManageNetwork("lider")).toBe(false)
@@ -73,7 +74,7 @@ describe("quem pode multiplicar e remanejar", () => {
       supervisorId: null,
       isAdmin: true,
     }
-    expect(canManageCell([...people, admin], "admin", cellEdu)).toBe(false)
+    expect(canManageCell([...people, admin], "admin", cellEdu)).toBe(true)
     expect(canManageCell([...people, admin], "diana", cellBruno)).toBe(false)
   })
 

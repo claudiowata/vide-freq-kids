@@ -21,7 +21,7 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/
 const TIME = /^([01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/
 
 export function canManageNetwork(role: Role): boolean {
-  return role === "pastor" || role === "discipulador"
+  return role === "admin" || role === "pastor" || role === "discipulador"
 }
 
 /** Espelha `internal.can_write_cell_row`: discipuladora da célula, ou alguém acima, na própria árvore. */
@@ -31,6 +31,7 @@ export function canManageCell(
   cell: CellNode,
 ): boolean {
   const viewer = people.find((person) => person.id === viewerId)
+  if (viewer?.role === "admin") return true
   if (!viewer || !canManageNetwork(viewer.role)) return false
   if (cell.discipuladorId === viewerId) return true
   if (cell.pastorId !== null && cell.pastorId === viewerId) return true

@@ -19,7 +19,7 @@ declare
     nullif(btrim(new.raw_app_meta_data->>'role'), '')
   );
   v_old_role text;
-  v_known boolean := coalesce(v_role in ('pastor', 'discipulador', 'lider'), false);
+  v_known boolean := coalesce(v_role in ('admin', 'pastor', 'discipulador', 'lider'), false);
   v_old_known boolean := false;
   v_supervisor uuid := nullif(new.raw_app_meta_data->>'supervisor_id', '')::uuid;
   v_admin boolean := lower(coalesce(new.raw_app_meta_data->>'is_admin', '')) in ('true', 't', '1');
@@ -38,28 +38,32 @@ begin
       nullif(btrim(old.raw_app_meta_data->>'profile_role'), ''),
       nullif(btrim(old.raw_app_meta_data->>'role'), '')
     );
-    v_old_known := coalesce(v_old_role in ('pastor', 'discipulador', 'lider'), false);
+    v_old_known := coalesce(v_old_role in ('admin', 'pastor', 'discipulador', 'lider'), false);
     if v_old_known or not v_known then
       return new;
     end if;
     select * into v_profile from public.profiles where id = new.id;
     if found and not (
-      v_profile.role = 'discipulador'
-      and v_profile.is_admin
+      v_profile.role = 'admin'
       and v_profile.supervisor_id is null
     ) then
       return new;
     end if;
   elsif not v_known then
     if public.needs_initial_setup() then
-      -- Primeira conta: nasce discipuladora raiz. O UPDATE seguinte,
-      -- ainda sem papel no OLD, regrava esta mesma linha.
-      v_role := 'discipulador';
+      -- Primeira conta: nasce administrador, fora da hierarquia.
+      -- O UPDATE seguinte, ainda sem papel no OLD, regrava esta linha.
+      v_role := 'admin';
       v_supervisor := null;
       v_admin := true;
     else
       return new;
     end if;
+  end if;
+
+  if v_role = 'admin' then
+    v_supervisor := null;
+    v_admin := true;
   end if;
 
   perform set_config('internal.managing_accounts', 'on', true);
@@ -93,7 +97,7 @@ end;
 $$;
 
 comment on function public.handle_new_user() is
-  'Cria o perfil no INSERT com papel, ou na primeira vez em que o papel chega num UPDATE. Sem papel no INSERT, a rede vazia ganha a discipuladora raiz. Updates posteriores do metadata não alteram o perfil.';
+  'Cria o perfil no INSERT com papel, ou na primeira vez em que o papel chega num UPDATE. Sem papel no INSERT, a rede vazia ganha o administrador. Updates posteriores do metadata não alteram o perfil.';
 
 revoke all on function public.handle_new_user() from public, anon, authenticated;
 
@@ -118,6 +122,6 @@ create trigger on_auth_user_role_arrived
     or coalesce(
       nullif(btrim(old.raw_app_meta_data->>'profile_role'), ''),
       nullif(btrim(old.raw_app_meta_data->>'role'), '')
-    ) not in ('pastor', 'discipulador', 'lider')
+    ) not in ('admin', 'pastor', 'discipulador', 'lider')
   )
   execute function public.handle_new_user();

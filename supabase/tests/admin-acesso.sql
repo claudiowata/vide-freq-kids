@@ -56,17 +56,36 @@ begin
   update public.cells
   set address = 'Rua do Admin, 1'
   where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3';
-  if found then
-    raise exception 'administrador editou uma célula';
+  if not found then
+    raise exception 'administrador não editou a célula da outra árvore';
   end if;
-  update public.attendance
-  set present = true
-  where meeting_id in (
-    select id from public.meetings
-    where cell_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3'
+  update public.children
+  set phone = '11990000099'
+  where id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb5';
+  if not found then
+    raise exception 'administrador não editou a criança da outra árvore';
+  end if;
+  insert into public.meetings (id, cell_id, held_on, kind)
+  values (
+    'cccccccc-cccc-4ccc-8ccc-cccccccccc99',
+    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3',
+    '2026-12-07',
+    'celula'
   );
-  if found then
-    raise exception 'administrador lançou frequência';
+  insert into public.attendance (meeting_id, child_id, present)
+  values (
+    'cccccccc-cccc-4ccc-8ccc-cccccccccc99',
+    'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb5',
+    true
+  );
+  insert into public.monthly_reports (cell_id, year, month, members_count, perdidos)
+  values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3', 2026, 12, 1, 0);
+  update public.monthly_reports
+  set perdidos = 2
+  where cell_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3'
+    and year = 2026 and month = 12;
+  if not found then
+    raise exception 'administrador não editou o relatório aberto';
   end if;
 end $$;
 
@@ -75,12 +94,34 @@ reset role;
 do $$
 declare
   endereco text;
+  telefone text;
+  presente boolean;
+  perdidos int;
 begin
   select address into endereco
   from public.cells
   where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3';
-  if endereco is distinct from 'Rua das Palmeiras, 7 — Bairro Exemplo' then
-    raise exception 'a célula mudou sob o administrador: %', endereco;
+  if endereco is distinct from 'Rua do Admin, 1' then
+    raise exception 'a edição da célula não ficou gravada: %', endereco;
+  end if;
+  select phone into telefone
+  from public.children
+  where id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbb5';
+  if telefone is distinct from '11990000099' then
+    raise exception 'a edição da criança não ficou gravada: %', telefone;
+  end if;
+  select present into presente
+  from public.attendance
+  where meeting_id = 'cccccccc-cccc-4ccc-8ccc-cccccccccc99';
+  if presente is not true then
+    raise exception 'a chamada do administrador não ficou gravada';
+  end if;
+  select m.perdidos into perdidos
+  from public.monthly_reports m
+  where m.cell_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3'
+    and m.year = 2026 and m.month = 12;
+  if perdidos is distinct from 2 then
+    raise exception 'o relatório aberto não ficou gravado: %', perdidos;
   end if;
 end $$;
 
@@ -131,9 +172,15 @@ begin
   set perdidos = 1
   where cell_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3'
     and year = 2026 and month = 8;
-  if found then
-    raise exception 'administrador editou o relatório';
-  end if;
+  raise exception 'administrador reabriu o mês fechado';
+exception
+  when others then
+    if sqlerrm ilike '%administrador reabriu%' then
+      raise;
+    end if;
+    if sqlerrm not ilike '%mês já foi fechado%' then
+      raise exception 'erro inesperado no mês fechado: %', sqlerrm;
+    end if;
 end $$;
 
 select public.criar_conta_lideranca(

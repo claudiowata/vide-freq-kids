@@ -33,7 +33,7 @@ describe("árvore sem pastora", () => {
     expect(canSeeCell(withoutPastor, "ana", cellEdu)).toBe(false)
     const admin: PersonNode = {
       id: "admin",
-      role: "discipulador",
+      role: "admin",
       supervisorId: null,
       isAdmin: true,
     }

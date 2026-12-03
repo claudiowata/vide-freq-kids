@@ -32,8 +32,7 @@ async function SetupScreen() {
         </div>
         <h1 className="mt-6 font-serif text-3xl text-ink">Primeira conta: administrador</h1>
         <p className="mt-2 text-sm leading-6 text-ink/75">
-          Esta conta gerencia pastoras, discipuladoras e líderes. Vê a frequência, o
-          fechamento e o painel da rede inteira, só para consulta.
+          Primeira conta: administrador. Gerencia contas e tem acesso total à rede.
         </p>
         <SetupForm />
         <p className="mt-6 text-sm">

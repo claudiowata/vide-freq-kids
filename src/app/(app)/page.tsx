@@ -39,8 +39,8 @@ export default async function HomePage() {
         <ModuleCard eyebrow="Contas" title="Administrador da rede">
           <p>
             Você cria e desativa pastoras, discipuladoras e líderes, inclusive um líder
-            ainda sem discipuladora e sem célula. A frequência, o fechamento e este
-            painel são da rede inteira e ficam só para consulta.
+            ainda sem discipuladora e sem célula. A frequência, o fechamento, as células
+            e este painel são da rede inteira.
           </p>
           <AccountDesk accounts={accounts} />
         </ModuleCard>
