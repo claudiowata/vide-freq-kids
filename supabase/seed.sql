@@ -27,7 +27,7 @@ values
     'ana.raiz@videfreqkids.test',
     extensions.crypt('Senha-Raiz-123', extensions.gen_salt('bf')),
     now(),
-    '{"provider":"email","providers":["email"],"role":"discipulador","is_admin":true,"must_change_password":false}'::jsonb,
+    '{"provider":"email","providers":["email"],"role":"discipulador","is_admin":false,"must_change_password":false}'::jsonb,
     '{"full_name":"Ana Raiz"}'::jsonb,
     now(),
     now(),

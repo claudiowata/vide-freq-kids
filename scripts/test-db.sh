@@ -17,3 +17,4 @@ run supabase/tests/chamada-mes.sql
 run supabase/tests/fechamento-imutavel.sql
 run supabase/tests/campos-planilha.sql
 run supabase/tests/setup-papel-conta.sql
+run supabase/tests/admin-acesso.sql

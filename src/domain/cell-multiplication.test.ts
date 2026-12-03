@@ -67,6 +67,14 @@ describe("quem pode multiplicar e remanejar", () => {
     expect(canManageCell(people, "bruno", cellBruno)).toBe(false)
     expect(canManageCell(people, "diana", cellBruno)).toBe(false)
     expect(canManageCell(people, "ana", cellEdu)).toBe(false)
+    const admin: PersonNode = {
+      id: "admin",
+      role: "discipulador",
+      supervisorId: null,
+      isAdmin: true,
+    }
+    expect(canManageCell([...people, admin], "admin", cellEdu)).toBe(true)
+    expect(canManageCell([...people, admin], "diana", cellBruno)).toBe(false)
   })
 
   it("o líder da célula nova precisa responder à mesma discipuladora", () => {

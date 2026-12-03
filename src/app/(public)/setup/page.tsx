@@ -30,11 +30,9 @@ async function SetupScreen() {
           <Logo variant="full" className="h-40" />
           <p className="mt-2 font-serif text-xl text-ink">Vide Freq Kids</p>
         </div>
-        <h1 className="mt-6 font-serif text-3xl text-ink">Primeira discipuladora</h1>
+        <h1 className="mt-6 font-serif text-3xl text-ink">Primeira conta</h1>
         <p className="mt-2 text-sm leading-6 text-ink/75">
-          A rede pode começar sem pastora. Esta conta fica como raiz e administra o
-          primeiro acesso. Uma pastora pode ser ligada acima dela mais tarde, sem
-          migrar células nem crianças.
+          Primeira conta: administrador. Gerencia contas e tem acesso total à rede.
         </p>
         <SetupForm />
         <p className="mt-6 text-sm">
