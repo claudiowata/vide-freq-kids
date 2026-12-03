@@ -19,7 +19,7 @@ declare
     nullif(btrim(new.raw_app_meta_data->>'role'), '')
   );
   v_old_role text;
-  v_known boolean := v_role in ('pastor', 'discipulador', 'lider');
+  v_known boolean := coalesce(v_role in ('pastor', 'discipulador', 'lider'), false);
   v_old_known boolean := false;
   v_supervisor uuid := nullif(new.raw_app_meta_data->>'supervisor_id', '')::uuid;
   v_admin boolean := lower(coalesce(new.raw_app_meta_data->>'is_admin', '')) in ('true', 't', '1');
@@ -38,7 +38,7 @@ begin
       nullif(btrim(old.raw_app_meta_data->>'profile_role'), ''),
       nullif(btrim(old.raw_app_meta_data->>'role'), '')
     );
-    v_old_known := v_old_role in ('pastor', 'discipulador', 'lider');
+    v_old_known := coalesce(v_old_role in ('pastor', 'discipulador', 'lider'), false);
     if v_old_known or not v_known then
       return new;
     end if;
@@ -97,21 +97,27 @@ comment on function public.handle_new_user() is
 
 revoke all on function public.handle_new_user() from public, anon, authenticated;
 
+-- Dois gatilhos: o WHEN de um gatilho que também faz INSERT não pode
+-- ler TG_OP nem OLD. A função continua recusando regravar o perfil.
 drop trigger if exists on_auth_user_created on auth.users;
+drop trigger if exists on_auth_user_role_arrived on auth.users;
+
 create trigger on_auth_user_created
-  after insert or update of raw_app_meta_data on auth.users
+  after insert on auth.users
+  for each row
+  execute function public.handle_new_user();
+
+create trigger on_auth_user_role_arrived
+  after update of raw_app_meta_data on auth.users
   for each row
   when (
-    case
-      when tg_op = 'INSERT' then true
-      else coalesce(
-        nullif(btrim(old.raw_app_meta_data->>'profile_role'), ''),
-        nullif(btrim(old.raw_app_meta_data->>'role'), '')
-      ) is null
-      or coalesce(
-        nullif(btrim(old.raw_app_meta_data->>'profile_role'), ''),
-        nullif(btrim(old.raw_app_meta_data->>'role'), '')
-      ) not in ('pastor', 'discipulador', 'lider')
-    end
+    coalesce(
+      nullif(btrim(old.raw_app_meta_data->>'profile_role'), ''),
+      nullif(btrim(old.raw_app_meta_data->>'role'), '')
+    ) is null
+    or coalesce(
+      nullif(btrim(old.raw_app_meta_data->>'profile_role'), ''),
+      nullif(btrim(old.raw_app_meta_data->>'role'), '')
+    ) not in ('pastor', 'discipulador', 'lider')
   )
   execute function public.handle_new_user();
