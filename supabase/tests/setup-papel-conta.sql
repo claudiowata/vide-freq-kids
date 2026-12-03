@@ -127,6 +127,65 @@ begin
   end if;
 end $$;
 
+-- Depois da primeira sincronização, o app manda no perfil.
+update public.profiles
+set must_change_password = false,
+    full_name = 'Nome Trocado'
+where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa11';
+
+update auth.users
+set raw_app_meta_data = '{"provider":"email","providers":["email"],"role":"pastor","supervisor_id":null,"is_admin":true,"must_change_password":true}'::jsonb,
+    raw_user_meta_data = '{"full_name":"Nome do Metadata"}'::jsonb
+where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa11';
+
+do $$
+declare
+  perfil public.profiles;
+begin
+  select * into perfil
+  from public.profiles
+  where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa11';
+  if perfil.full_name is distinct from 'Nome Trocado'
+     or perfil.must_change_password
+     or perfil.role is distinct from 'lider'
+     or perfil.is_admin
+     or perfil.supervisor_id is distinct from '11111111-1111-4111-8111-111111111111' then
+    raise exception 'um UPDATE posterior reescreveu o perfil: % % % % %',
+      perfil.full_name, perfil.must_change_password, perfil.role,
+      perfil.is_admin, perfil.supervisor_id;
+  end if;
+end $$;
+
+rollback;
+
+-- Conta que já tinha papel no metadata antigo: o UPDATE não recusa nem altera.
+begin;
+
+do $$
+declare
+  antes public.profiles;
+  depois public.profiles;
+begin
+  select * into antes
+  from public.profiles
+  where id = '11111111-1111-4111-8111-111111111111';
+
+  update auth.users
+  set raw_app_meta_data = '{"provider":"email","providers":["email"]}'::jsonb
+  where id = '11111111-1111-4111-8111-111111111111';
+
+  select * into depois
+  from public.profiles
+  where id = '11111111-1111-4111-8111-111111111111';
+  if depois.full_name is distinct from antes.full_name
+     or depois.role is distinct from antes.role
+     or depois.is_admin is distinct from antes.is_admin
+     or depois.supervisor_id is distinct from antes.supervisor_id
+     or depois.must_change_password is distinct from antes.must_change_password then
+    raise exception 'UPDATE sem papel alterou quem já tinha papel';
+  end if;
+end $$;
+
 rollback;
 
 -- (d) líder sem superior continua inválido.

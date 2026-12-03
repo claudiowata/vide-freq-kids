@@ -2,6 +2,9 @@
 -- e aplica o app_metadata num UPDATE seguinte. O INSERT não pode
 -- inventar o papel 'lider': isso aborta a primeira conta com
 -- "líder precisa de um discipulador".
+-- Esse UPDATE só sincroniza o perfil na primeira vez em que o papel
+-- aparece. Mudanças posteriores do metadata (provedor, convite,
+-- updateUserById) não reescrevem nome, papel, superior nem senha.
 -- RLS permanece ligado. Nenhuma migration anterior é reescrita.
 
 create or replace function public.handle_new_user()
@@ -15,7 +18,9 @@ declare
     nullif(btrim(new.raw_app_meta_data->>'profile_role'), ''),
     nullif(btrim(new.raw_app_meta_data->>'role'), '')
   );
+  v_old_role text;
   v_known boolean := v_role in ('pastor', 'discipulador', 'lider');
+  v_old_known boolean := false;
   v_supervisor uuid := nullif(new.raw_app_meta_data->>'supervisor_id', '')::uuid;
   v_admin boolean := lower(coalesce(new.raw_app_meta_data->>'is_admin', '')) in ('true', 't', '1');
   v_must boolean := lower(coalesce(new.raw_app_meta_data->>'must_change_password', 'true'))
@@ -25,23 +30,36 @@ declare
     nullif(split_part(coalesce(new.email, ''), '@', 1), ''),
     'Conta'
   );
+  v_profile public.profiles%rowtype;
 begin
-  if tg_op = 'INSERT' and not v_known then
+  if tg_op = 'UPDATE' then
+    -- OLD só existe no UPDATE. Conta que já tinha papel não é regravada.
+    v_old_role := coalesce(
+      nullif(btrim(old.raw_app_meta_data->>'profile_role'), ''),
+      nullif(btrim(old.raw_app_meta_data->>'role'), '')
+    );
+    v_old_known := v_old_role in ('pastor', 'discipulador', 'lider');
+    if v_old_known or not v_known then
+      return new;
+    end if;
+    select * into v_profile from public.profiles where id = new.id;
+    if found and not (
+      v_profile.role = 'discipulador'
+      and v_profile.is_admin
+      and v_profile.supervisor_id is null
+    ) then
+      return new;
+    end if;
+  elsif not v_known then
     if public.needs_initial_setup() then
-      -- Primeira conta: nasce discipuladora raiz. O UPDATE seguinte
-      -- regrava a mesma linha (mesmo id, mesmo admin raiz) e não
-      -- esbarra em profiles_one_admin_root.
+      -- Primeira conta: nasce discipuladora raiz. O UPDATE seguinte,
+      -- ainda sem papel no OLD, regrava esta mesma linha.
       v_role := 'discipulador';
       v_supervisor := null;
       v_admin := true;
     else
       return new;
     end if;
-  elsif not v_known then
-    if v_role is null then
-      raise exception 'papel da conta ausente no cadastro';
-    end if;
-    raise exception 'papel da conta inválido';
   end if;
 
   perform set_config('internal.managing_accounts', 'on', true);
@@ -75,11 +93,25 @@ end;
 $$;
 
 comment on function public.handle_new_user() is
-  'Cria ou atualiza o perfil quando o app_metadata chega. Sem papel no INSERT, a rede vazia ganha a discipuladora raiz; com gente já cadastrada, espera o UPDATE.';
+  'Cria o perfil no INSERT com papel, ou na primeira vez em que o papel chega num UPDATE. Sem papel no INSERT, a rede vazia ganha a discipuladora raiz. Updates posteriores do metadata não alteram o perfil.';
 
 revoke all on function public.handle_new_user() from public, anon, authenticated;
 
 drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created
   after insert or update of raw_app_meta_data on auth.users
-  for each row execute function public.handle_new_user();
+  for each row
+  when (
+    case
+      when tg_op = 'INSERT' then true
+      else coalesce(
+        nullif(btrim(old.raw_app_meta_data->>'profile_role'), ''),
+        nullif(btrim(old.raw_app_meta_data->>'role'), '')
+      ) is null
+      or coalesce(
+        nullif(btrim(old.raw_app_meta_data->>'profile_role'), ''),
+        nullif(btrim(old.raw_app_meta_data->>'role'), '')
+      ) not in ('pastor', 'discipulador', 'lider')
+    end
+  )
+  execute function public.handle_new_user();
