@@ -5,6 +5,7 @@ import { ModuleCard } from "@/components/module-card"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
+import { getCurrentProfile } from "@/lib/auth"
 import { CallForm, VisitorForm } from "./call-form"
 import { loadCall } from "./load-call"
 
@@ -21,12 +22,14 @@ async function FrequenciaScreen({
   searchParams: Promise<{ celula?: string; data?: string; tipo?: string }>
 }) {
   await connection()
+  const profile = await getCurrentProfile()
   const query = await searchParams
   const call = await loadCall(query)
+  const readOnly = profile.role === "admin"
 
   return (
     <div className="grid gap-4">
-      <ModuleCard eyebrow="Reunião" title="Registrar frequência">
+      <ModuleCard eyebrow="Reunião" title={readOnly ? "Frequência da rede" : "Registrar frequência"}>
         <p>
           Na célula, marque presença, falta ou, na guarda compartilhada, a semana com o
           outro responsável. O status de membro ou visitante fica parado até o fechamento
@@ -89,16 +92,30 @@ async function FrequenciaScreen({
                 Abrir esta data
               </Button>
             </form>
-            <CallForm
-              cellId={call.cellId}
-              date={call.date}
-              kind={call.kind}
-              childRows={call.children}
-            />
+            {readOnly ? (
+              <ul className="space-y-2">
+                {call.children.map((child) => (
+                  <li key={child.id} className="rounded-2xl bg-[#FFF8EE] px-3 py-3 text-sm text-ink">
+                    <span className="font-semibold">{child.fullName}</span>
+                    <span className="mt-1 block text-ink/65">
+                      {child.status === "membro" ? "Membro" : "Visitante"}
+                      {child.choice ? ` · ${child.choice}` : " · sem marcação nesta data"}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <CallForm
+                cellId={call.cellId}
+                date={call.date}
+                kind={call.kind}
+                childRows={call.children}
+              />
+            )}
           </>
         ) : null}
       </ModuleCard>
-      {call.kind === "celula" && call.cellId && !call.children.some((child) => child.locked) ? (
+      {!readOnly && call.kind === "celula" && call.cellId && !call.children.some((child) => child.locked) ? (
         <ModuleCard eyebrow="Primeira vez" title="Visitante novo">
           <p>Quem chega pela primeira vez entra como visitante e já fica presente nesta célula.</p>
           <VisitorForm cellId={call.cellId} date={call.date} />

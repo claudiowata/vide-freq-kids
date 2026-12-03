@@ -32,22 +32,22 @@ begin
   select * into perfil
   from public.profiles
   where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa10';
-  if perfil.role is distinct from 'discipulador'
+  if perfil.role is distinct from 'admin'
      or perfil.is_admin is not true
      or perfil.supervisor_id is not null then
-    raise exception 'a rede vazia não criou a discipuladora raiz: % % %',
+    raise exception 'a rede vazia não criou o administrador: % % %',
       perfil.role, perfil.is_admin, perfil.supervisor_id;
   end if;
   select count(*) into raizes
   from public.profiles
-  where is_admin and role = 'discipulador' and supervisor_id is null;
+  where role = 'admin';
   if raizes <> 1 then
     raise exception 'admin raiz duplicado no bootstrap: %', raizes;
   end if;
 end $$;
 
 update auth.users
-set raw_app_meta_data = '{"provider":"email","providers":["email"],"role":"discipulador","is_admin":true,"must_change_password":false}'::jsonb,
+set raw_app_meta_data = '{"provider":"email","providers":["email"],"profile_role":"admin","role":"admin","is_admin":true,"must_change_password":false}'::jsonb,
     raw_user_meta_data = '{"full_name":"Raiz Exemplo"}'::jsonb
 where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa10';
 
@@ -59,18 +59,18 @@ begin
   select * into perfil
   from public.profiles
   where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa10';
-  if perfil.role is distinct from 'discipulador'
+  if perfil.role is distinct from 'admin'
      or perfil.is_admin is not true
      or perfil.supervisor_id is not null
      or perfil.must_change_password
      or perfil.full_name is distinct from 'Raiz Exemplo' then
-    raise exception 'o UPDATE não completou a raiz: % % % % %',
+    raise exception 'o UPDATE não completou o administrador: % % % % %',
       perfil.role, perfil.is_admin, perfil.supervisor_id,
       perfil.must_change_password, perfil.full_name;
   end if;
   select count(*) into raizes
   from public.profiles
-  where is_admin and role = 'discipulador' and supervisor_id is null;
+  where role = 'admin';
   if raizes <> 1 then
     raise exception 'o UPDATE da raiz esbarrou no índice de admin: %', raizes;
   end if;
@@ -188,36 +188,39 @@ end $$;
 
 rollback;
 
--- (d) líder sem superior continua inválido.
+-- (d) líder ainda sem discipuladora pode existir, sem pastora apontada.
 begin;
 
+insert into auth.users (
+  instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+  raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+  confirmation_token, recovery_token, email_change_token_new, email_change
+) values (
+  '00000000-0000-0000-0000-000000000000',
+  'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa13',
+  'authenticated',
+  'authenticated',
+  'lider.sem@videfreqkids.test',
+  extensions.crypt('Senha-Teste-123', extensions.gen_salt('bf')),
+  now(),
+  '{"provider":"email","providers":["email"],"role":"lider"}'::jsonb,
+  '{"full_name":"Líder Sem"}'::jsonb,
+  now(), now(), '', '', '', ''
+);
+
 do $$
+declare
+  perfil public.profiles;
 begin
-  insert into auth.users (
-    instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
-    raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
-    confirmation_token, recovery_token, email_change_token_new, email_change
-  ) values (
-    '00000000-0000-0000-0000-000000000000',
-    'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa13',
-    'authenticated',
-    'authenticated',
-    'lider.sem@videfreqkids.test',
-    extensions.crypt('Senha-Teste-123', extensions.gen_salt('bf')),
-    now(),
-    '{"provider":"email","providers":["email"],"role":"lider"}'::jsonb,
-    '{"full_name":"Líder Sem"}'::jsonb,
-    now(), now(), '', '', '', ''
-  );
-  raise exception 'aceitou líder sem discipulador';
-exception
-  when others then
-    if sqlerrm ilike '%aceitou líder%' then
-      raise;
-    end if;
-    if sqlerrm not ilike '%líder precisa de um discipulador%' then
-      raise exception 'erro inesperado no líder sem superior: %', sqlerrm;
-    end if;
+  select * into perfil
+  from public.profiles
+  where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaa13';
+  if perfil.role is distinct from 'lider'
+     or perfil.supervisor_id is not null
+     or perfil.pastor_id is not null then
+    raise exception 'líder sem discipuladora não foi aceito: % % %',
+      perfil.role, perfil.supervisor_id, perfil.pastor_id;
+  end if;
 end $$;
 
 rollback;

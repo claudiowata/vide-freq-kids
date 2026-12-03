@@ -30,9 +30,10 @@ async function SetupScreen() {
           <Logo variant="full" className="h-40" />
           <p className="mt-2 font-serif text-xl text-ink">Vide Freq Kids</p>
         </div>
-        <h1 className="mt-6 font-serif text-3xl text-ink">Primeira conta</h1>
+        <h1 className="mt-6 font-serif text-3xl text-ink">Primeira conta: administrador</h1>
         <p className="mt-2 text-sm leading-6 text-ink/75">
-          Primeira conta: administrador. Gerencia contas e tem acesso total à rede.
+          Esta conta gerencia pastoras, discipuladoras e líderes. Vê a frequência, o
+          fechamento e o painel da rede inteira, só para consulta.
         </p>
         <SetupForm />
         <p className="mt-6 text-sm">

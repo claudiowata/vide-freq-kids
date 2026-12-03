@@ -2,6 +2,8 @@ import type { Role } from "@/domain/tree-access"
 
 export function roleLabel(role: Role): string {
   switch (role) {
+    case "admin":
+      return "Administrador"
     case "pastor":
       return "Pastor(a)"
     case "discipulador":
@@ -13,6 +15,8 @@ export function roleLabel(role: Role): string {
 
 export function roleBlurb(role: Role): string {
   switch (role) {
+    case "admin":
+      return "Gerencia as contas e consulta a rede inteira, sem alterar chamada nem fechamento."
     case "pastor":
       return "Visão da rede Radicais Kids, fechamento e acompanhamento."
     case "discipulador":

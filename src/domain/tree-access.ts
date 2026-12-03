@@ -14,7 +14,7 @@
  * Espelha `internal.subject_in_downward_tree` e `internal.can_see_cell`.
  */
 
-export type Role = "pastor" | "discipulador" | "lider"
+export type Role = "admin" | "pastor" | "discipulador" | "lider"
 
 export interface PersonNode {
   id: string

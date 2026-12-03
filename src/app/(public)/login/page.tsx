@@ -59,7 +59,7 @@ async function LoginScreen({
           <p className="mt-6 text-sm text-ink/80">
             A rede ainda não tem ninguém cadastrado.{" "}
             <Link href="/setup" className="font-semibold text-primary underline">
-              Criar a primeira discipuladora
+              Criar a primeira conta
             </Link>
             .
           </p>

@@ -42,7 +42,7 @@ export async function bootstrapRoot(
       fullName,
       email,
       password,
-      role: "discipulador",
+      role: "admin",
       supervisorId: null,
       isAdmin: true,
       mustChangePassword: false,

@@ -31,7 +31,6 @@ export function canManageCell(
   cell: CellNode,
 ): boolean {
   const viewer = people.find((person) => person.id === viewerId)
-  if (viewer?.isAdmin) return true
   if (!viewer || !canManageNetwork(viewer.role)) return false
   if (cell.discipuladorId === viewerId) return true
   if (cell.pastorId !== null && cell.pastorId === viewerId) return true

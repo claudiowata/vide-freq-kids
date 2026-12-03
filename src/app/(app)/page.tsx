@@ -1,9 +1,12 @@
 import { connection } from "next/server"
+import { AccountDesk } from "@/app/(app)/contas/account-desk"
 import { KpiRow } from "@/components/kpi-row"
 import { ModuleCard } from "@/components/module-card"
 import { PresenceChart } from "@/components/presence-chart"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { panelTotals } from "@/domain/panel"
+import { getCurrentProfile } from "@/lib/auth"
+import { createClient } from "@/lib/supabase/server"
 import { loadMonthSummary } from "./fechamento/load-summary"
 import { loadMonthPresence } from "./presence"
 
@@ -21,15 +24,27 @@ function currentMonth(today: Date): { year: number; month: number } {
 
 export default async function HomePage() {
   await connection()
+  const profile = await getCurrentProfile()
   const { year, month } = currentMonth(new Date())
   const [presence, summary] = await Promise.all([
     loadMonthPresence(),
     loadMonthSummary(year, month),
   ])
   const totals = panelTotals(summary.cells)
+  const accounts = profile.role === "admin" ? await loadAccounts() : []
 
   return (
     <div className="grid gap-4">
+      {profile.role === "admin" ? (
+        <ModuleCard eyebrow="Contas" title="Administrador da rede">
+          <p>
+            Você cria e desativa pastoras, discipuladoras e líderes, inclusive um líder
+            ainda sem discipuladora e sem célula. A frequência, o fechamento e este
+            painel são da rede inteira e ficam só para consulta.
+          </p>
+          <AccountDesk accounts={accounts} />
+        </ModuleCard>
+      ) : null}
       {summary.error ? (
         <p className="rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-800" role="alert">
           {summary.error}
@@ -67,4 +82,20 @@ export default async function HomePage() {
       </ModuleCard>
     </div>
   )
+}
+
+async function loadAccounts() {
+  const supabase = await createClient()
+  const result = await supabase
+    .from("profiles")
+    .select("id, full_name, email, role, supervisor_id, active")
+    .order("full_name")
+  return (result.data ?? []).map((row) => ({
+    id: row.id,
+    fullName: row.full_name,
+    email: row.email,
+    role: row.role,
+    supervisorId: row.supervisor_id,
+    active: row.active,
+  }))
 }

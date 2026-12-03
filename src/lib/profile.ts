@@ -14,5 +14,5 @@ export interface Profile {
 }
 
 export function isRole(value: string): value is Role {
-  return value === "pastor" || value === "discipulador" || value === "lider"
+  return value === "admin" || value === "pastor" || value === "discipulador" || value === "lider"
 }

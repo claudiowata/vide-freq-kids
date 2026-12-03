@@ -69,11 +69,11 @@ describe("quem pode multiplicar e remanejar", () => {
     expect(canManageCell(people, "ana", cellEdu)).toBe(false)
     const admin: PersonNode = {
       id: "admin",
-      role: "discipulador",
+      role: "admin",
       supervisorId: null,
       isAdmin: true,
     }
-    expect(canManageCell([...people, admin], "admin", cellEdu)).toBe(true)
+    expect(canManageCell([...people, admin], "admin", cellEdu)).toBe(false)
     expect(canManageCell([...people, admin], "diana", cellBruno)).toBe(false)
   })
 

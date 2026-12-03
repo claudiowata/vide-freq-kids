@@ -16,7 +16,7 @@ insert into auth.users (
   'admin.total@videfreqkids.test',
   extensions.crypt('Senha-Admin-123', extensions.gen_salt('bf')),
   now(),
-  '{"provider":"email","providers":["email"],"role":"discipulador","is_admin":true,"must_change_password":false}'::jsonb,
+  '{"provider":"email","providers":["email"],"profile_role":"admin","role":"admin","is_admin":true,"must_change_password":false}'::jsonb,
   '{"full_name":"Admin Total"}'::jsonb,
   now(), now(), '', '', '', ''
 );
@@ -30,7 +30,7 @@ begin
   select * into perfil
   from public.profiles
   where id = '88888888-8888-4888-8888-888888888881';
-  if perfil.role is distinct from 'discipulador'
+  if perfil.role is distinct from 'admin'
      or perfil.is_admin is not true
      or perfil.supervisor_id is not null then
     raise exception 'administrador nasceu dentro da hierarquia: % % %',
@@ -56,8 +56,17 @@ begin
   update public.cells
   set address = 'Rua do Admin, 1'
   where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3';
-  if not found then
-    raise exception 'administrador não editou a célula da outra árvore';
+  if found then
+    raise exception 'administrador editou uma célula';
+  end if;
+  update public.attendance
+  set present = true
+  where meeting_id in (
+    select id from public.meetings
+    where cell_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3'
+  );
+  if found then
+    raise exception 'administrador lançou frequência';
   end if;
 end $$;
 
@@ -70,8 +79,8 @@ begin
   select address into endereco
   from public.cells
   where id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3';
-  if endereco is distinct from 'Rua do Admin, 1' then
-    raise exception 'a edição do administrador não ficou gravada: %', endereco;
+  if endereco is distinct from 'Rua das Palmeiras, 7 — Bairro Exemplo' then
+    raise exception 'a célula mudou sob o administrador: %', endereco;
   end if;
 end $$;
 
@@ -122,16 +131,32 @@ begin
   set perdidos = 1
   where cell_id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaa3'
     and year = 2026 and month = 8;
-  raise exception 'administrador reabriu o mês fechado';
-exception
-  when others then
-    if sqlerrm ilike '%administrador reabriu%' then
-      raise;
-    end if;
-    if sqlerrm not ilike '%mês já foi fechado%' then
-      raise exception 'erro inesperado no mês fechado: %', sqlerrm;
-    end if;
+  if found then
+    raise exception 'administrador editou o relatório';
+  end if;
 end $$;
+
+select public.criar_conta_lideranca(
+  '99999999-9999-4999-8999-999999999991',
+  'Pastora Nova',
+  'pastora.nova@videfreqkids.test',
+  'pastor',
+  null
+);
+select public.criar_conta_lideranca(
+  '99999999-9999-4999-8999-999999999992',
+  'Discipuladora Nova',
+  'discipuladora.nova@videfreqkids.test',
+  'discipulador',
+  '99999999-9999-4999-8999-999999999991'
+);
+select public.criar_conta_lideranca(
+  '99999999-9999-4999-8999-999999999993',
+  'Líder Solto',
+  'lider.solto@videfreqkids.test',
+  'lider',
+  null
+);
 
 reset role;
 
@@ -164,6 +189,58 @@ exception
     end if;
     if sqlerrm not ilike '%não é superior%' then
       raise exception 'erro inesperado no superior: %', sqlerrm;
+    end if;
+end $$;
+
+reset role;
+
+do $$
+declare
+  n int;
+begin
+  select count(*) into n from public.profiles
+  where id in (
+    '99999999-9999-4999-8999-999999999991',
+    '99999999-9999-4999-8999-999999999992',
+    '99999999-9999-4999-8999-999999999993'
+  );
+  if n <> 3 then
+    raise exception 'o administrador não criou os três papéis, veio %', n;
+  end if;
+  if not exists (
+    select 1 from public.profiles
+    where id = '99999999-9999-4999-8999-999999999993'
+      and role = 'lider' and supervisor_id is null
+  ) then
+    raise exception 'líder sem discipuladora não foi aceito';
+  end if;
+end $$;
+
+select set_config('request.jwt.claim.sub', '22222222-2222-4222-8222-222222222222', true);
+select set_config(
+  'request.jwt.claims',
+  '{"sub":"22222222-2222-4222-8222-222222222222","role":"authenticated"}',
+  true
+);
+set local role authenticated;
+
+do $$
+begin
+  perform public.criar_conta_lideranca(
+    '99999999-9999-4999-8999-999999999994',
+    'Conta Indevida',
+    'indevida@videfreqkids.test',
+    'lider',
+    null
+  );
+  raise exception 'Bruno criou uma conta';
+exception
+  when others then
+    if sqlerrm ilike '%Bruno criou%' then
+      raise;
+    end if;
+    if sqlerrm not ilike '%só o administrador cria contas%' then
+      raise exception 'erro inesperado ao barrar o líder: %', sqlerrm;
     end if;
 end $$;
 
