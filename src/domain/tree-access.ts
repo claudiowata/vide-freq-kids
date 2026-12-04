@@ -14,12 +14,13 @@
  * Espelha `internal.subject_in_downward_tree` e `internal.can_see_cell`.
  */
 
-export type Role = "pastor" | "discipulador" | "lider"
+export type Role = "admin" | "pastor" | "discipulador" | "lider"
 
 export interface PersonNode {
   id: string
   role: Role
   supervisorId: string | null
+  isAdmin?: boolean
 }
 
 export interface CellNode {
@@ -63,6 +64,8 @@ export function canSeeCell(
   viewerId: string,
   cell: CellNode,
 ): boolean {
+  const viewer = people.find((person) => person.id === viewerId)
+  if (viewer?.isAdmin) return true
   return (
     subjectInDownwardTree(people, viewerId, cell.leaderId) ||
     subjectInDownwardTree(people, viewerId, cell.discipuladorId) ||

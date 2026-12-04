@@ -31,6 +31,14 @@ describe("árvore sem pastora", () => {
     expect(canSeePerson(withoutPastor, "ana", "edu")).toBe(false)
     expect(canSeeCell(withoutPastor, "ana", cellBruno)).toBe(true)
     expect(canSeeCell(withoutPastor, "ana", cellEdu)).toBe(false)
+    const admin: PersonNode = {
+      id: "admin",
+      role: "admin",
+      supervisorId: null,
+      isAdmin: true,
+    }
+    expect(canSeeCell([...withoutPastor, admin], "admin", cellEdu)).toBe(true)
+    expect(canSeeCell([...withoutPastor, admin], "bruno", cellEdu)).toBe(false)
   })
 
   it("o líder vê a si e a discipuladora, e não vê o líder irmão", () => {

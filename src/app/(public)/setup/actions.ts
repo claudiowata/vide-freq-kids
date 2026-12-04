@@ -1,6 +1,7 @@
 "use server"
 
 import { redirect } from "next/navigation"
+import { messageForSetupFailure } from "@/domain/setup-account"
 import { createLeadershipAccount } from "@/lib/accounts"
 import { getSecretSupabaseKey } from "@/lib/env"
 import { createClient } from "@/lib/supabase/server"
@@ -41,17 +42,15 @@ export async function bootstrapRoot(
       fullName,
       email,
       password,
-      role: "discipulador",
+      role: "admin",
       supervisorId: null,
       isAdmin: true,
       mustChangePassword: false,
     })
   } catch (error) {
+    console.error("bootstrapRoot", error)
     const message = error instanceof Error ? error.message : ""
-    if (/duplicate|unique|already|profiles_one_admin_root/i.test(message)) {
-      return { error: "A rede já foi configurada. Entre com o e-mail da discipuladora." }
-    }
-    return { error: "Não foi possível criar a primeira conta. Tente de novo em instantes." }
+    return { error: messageForSetupFailure(message) }
   }
 
   const { error: signInError } = await supabase.auth.signInWithPassword({ email, password })

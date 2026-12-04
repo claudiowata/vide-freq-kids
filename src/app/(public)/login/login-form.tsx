@@ -3,6 +3,7 @@
 import Link from "next/link"
 import { useActionState } from "react"
 import { signIn, type FormState } from "./actions"
+import { PasswordField } from "@/components/password-field"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -18,16 +19,13 @@ export function LoginForm() {
         <Label htmlFor="email">E-mail</Label>
         <Input id="email" name="email" type="email" autoComplete="username" required />
       </div>
-      <div className="space-y-2">
-        <Label htmlFor="password">Senha</Label>
-        <Input
-          id="password"
-          name="password"
-          type="password"
-          autoComplete="current-password"
-          required
-        />
-      </div>
+      <PasswordField
+        id="password"
+        name="password"
+        label="Senha"
+        autoComplete="current-password"
+        required
+      />
       <div className="flex justify-end">
         <Link
           href="/esqueci-senha"

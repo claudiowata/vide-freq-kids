@@ -12,6 +12,8 @@ const MESSAGES: Record<string, string> = {
   obreira: "Obreira da faixa atualizada.",
   cor: "Classificação do mês salva.",
   "senha-alterada": "Sua senha foi alterada.",
+  conta: "Conta da liderança salva.",
+  "senha-redefinida": "Senha provisória redefinida.",
 }
 
 export function AvisoToast() {

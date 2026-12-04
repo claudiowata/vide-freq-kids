@@ -172,7 +172,7 @@ insert into auth.users (
   'olga.topo@videfreqkids.test',
   extensions.crypt('Senha-Raiz-123', extensions.gen_salt('bf')),
   now(),
-  '{"provider":"email","providers":["email"],"role":"pastor","is_admin":true,"must_change_password":false}'::jsonb,
+  '{"provider":"email","providers":["email"],"role":"pastor","is_admin":false,"must_change_password":false}'::jsonb,
   '{"full_name":"Olga Topo"}'::jsonb,
   now(), now(), '', '', '', ''
 );
@@ -193,10 +193,26 @@ begin
 end $$;
 
 reset role;
-select set_config('request.jwt.claim.sub', '11111111-1111-4111-8111-111111111111', true);
+insert into auth.users (
+  instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+  raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+  confirmation_token, recovery_token, email_change_token_new, email_change
+) values (
+  '00000000-0000-0000-0000-000000000000',
+  '88888888-8888-4888-8888-888888888888',
+  'authenticated',
+  'authenticated',
+  'admin.rede@videfreqkids.test',
+  extensions.crypt('Senha-Admin-123', extensions.gen_salt('bf')),
+  now(),
+  '{"provider":"email","providers":["email"],"role":"discipulador","is_admin":true,"must_change_password":false}'::jsonb,
+  '{"full_name":"Admin Rede"}'::jsonb,
+  now(), now(), '', '', '', ''
+);
+select set_config('request.jwt.claim.sub', '88888888-8888-4888-8888-888888888888', true);
 select set_config(
   'request.jwt.claims',
-  '{"sub":"11111111-1111-4111-8111-111111111111","role":"authenticated"}',
+  '{"sub":"88888888-8888-4888-8888-888888888888","role":"authenticated"}',
   true
 );
 set local role authenticated;

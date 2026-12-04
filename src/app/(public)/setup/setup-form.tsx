@@ -2,6 +2,7 @@
 
 import { useActionState } from "react"
 import { bootstrapRoot, type FormState } from "./actions"
+import { PasswordField } from "@/components/password-field"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
@@ -21,28 +22,22 @@ export function SetupForm() {
         <Label htmlFor="email">E-mail</Label>
         <Input id="email" name="email" type="email" autoComplete="username" required />
       </div>
-      <div className="space-y-2">
-        <Label htmlFor="password">Senha</Label>
-        <Input
-          id="password"
-          name="password"
-          type="password"
-          autoComplete="new-password"
-          minLength={8}
-          required
-        />
-      </div>
-      <div className="space-y-2">
-        <Label htmlFor="confirm">Confirmar senha</Label>
-        <Input
-          id="confirm"
-          name="confirm"
-          type="password"
-          autoComplete="new-password"
-          minLength={8}
-          required
-        />
-      </div>
+      <PasswordField
+        id="password"
+        name="password"
+        label="Senha"
+        autoComplete="new-password"
+        minLength={8}
+        required
+      />
+      <PasswordField
+        id="confirm"
+        name="confirm"
+        label="Confirmar senha"
+        autoComplete="new-password"
+        minLength={8}
+        required
+      />
       {state.error ? (
         <p className="rounded-xl bg-rose-50 px-3 py-2 text-sm text-rose-800" role="alert">
           {state.error}
